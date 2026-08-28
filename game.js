@@ -5,8 +5,51 @@
 (() => {
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
-  const W = canvas.width;
-  const H = canvas.height;
+  const gameContainer = document.getElementById('game-container');
+
+  // Mutable game-state collections, declared up-front so the resize logic
+  // below (which runs immediately) can safely reference them.
+  let player = null;
+  let enemies = [];
+  let projectiles = [];
+  let particles = [];
+  let rings = [];
+
+  // The game world resolution adapts to the real device viewport (phone
+  // portrait, phone landscape, tablet, desktop, …) instead of a fixed
+  // landscape-only box, so the play area always fills the screen edge to
+  // edge with correct 1:1 CSS-pixel mapping and crisp device-pixel-ratio
+  // rendering. Bounds are clamped so extreme screens don't make the arena
+  // absurdly tiny or absurdly huge.
+  let W = 960;
+  let H = 600;
+
+  function applyCanvasSize() {
+    const availW = gameContainer.clientWidth || window.innerWidth;
+    const availH = gameContainer.clientHeight || window.innerHeight;
+    const oldW = W, oldH = H;
+    W = Math.round(Math.max(300, Math.min(1400, availW)));
+    H = Math.round(Math.max(300, Math.min(900, availH)));
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = `${W}px`;
+    canvas.style.height = `${H}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Rescale everything already in play proportionally so a resize or
+    // orientation change mid-game never strands entities out of bounds.
+    if (oldW !== W || oldH !== H) {
+      const sx = W / oldW, sy = H / oldH;
+      if (player) { player.x *= sx; player.y *= sy; }
+      enemies.forEach((e) => { e.x *= sx; e.y *= sy; });
+      projectiles.forEach((p) => { p.x *= sx; p.y *= sy; });
+    }
+  }
+  window.addEventListener('resize', applyCanvasSize);
+  window.addEventListener('orientationchange', () => setTimeout(applyCanvasSize, 150));
+  applyCanvasSize();
 
   const hud = document.getElementById('hud');
   const hpFill = document.getElementById('hp-fill');
@@ -63,7 +106,8 @@
   const virtualMove = { x: 0, y: 0, active: false };
   // How far (in on-screen aim-distance units) a full stick pull maps to.
   // Mirrors the desktop mouse-distance-based melee/ranged decision for Nani.
-  const AIM_MAX_DISTANCE = 220;
+  // Scaled to the current world size so it feels the same on any screen.
+  function aimMaxDistance() { return Math.min(W, H) * 0.5; }
 
   function setupJoystick(stickEl, knobEl, onMove, onEnd) {
     let touchId = null;
@@ -129,8 +173,8 @@
 
   setupJoystick(aimStick, aimKnob, (nx, ny, pull) => {
     if (!player) return;
-    mouse.x = player.x + nx * pull * AIM_MAX_DISTANCE;
-    mouse.y = player.y + ny * pull * AIM_MAX_DISTANCE;
+    mouse.x = player.x + nx * pull * aimMaxDistance();
+    mouse.y = player.y + ny * pull * aimMaxDistance();
     if (!mouse.down) mouse.justPressed = true;
     mouse.down = true;
   }, () => {
@@ -201,7 +245,6 @@
     }
   }
 
-  let particles = [];
   function spawnBurst(x, y, color, count = 8, speed = 120) {
     for (let i = 0; i < count; i++) {
       const ang = rand(0, Math.PI * 2);
@@ -229,7 +272,6 @@
       ctx.globalAlpha = 1;
     }
   }
-  let rings = [];
 
   // ---------------------------------------------------------------------
   // Character definitions
@@ -284,7 +326,6 @@
       ctx.shadowBlur = 0;
     }
   }
-  let projectiles = [];
 
   // ---------------------------------------------------------------------
   // Enemy
@@ -349,7 +390,6 @@
       }
     }
   }
-  let enemies = [];
 
   // ---------------------------------------------------------------------
   // Player
@@ -636,7 +676,6 @@
   // ---------------------------------------------------------------------
   // Game state
   // ---------------------------------------------------------------------
-  let player = null;
   let state = 'select'; // select | playing | gameover | victory
   let wave = 1;
   let score = 0;

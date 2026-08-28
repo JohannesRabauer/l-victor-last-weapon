@@ -45,6 +45,121 @@
   window.addEventListener('mouseup', () => { mouse.down = false; });
 
   // ---------------------------------------------------------------------
+  // Touch controls (virtual dual-stick for mobile)
+  // ---------------------------------------------------------------------
+  const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  const touchControls = document.getElementById('touch-controls');
+  const moveStick = document.getElementById('joystick-move');
+  const moveKnob = moveStick.querySelector('.joystick-knob');
+  const aimStick = document.getElementById('joystick-aim');
+  const aimKnob = aimStick.querySelector('.joystick-knob');
+  const dashButton = document.getElementById('dash-button');
+  const weaponSwitch = document.getElementById('weapon-switch');
+  const weaponBtnGuitar = document.getElementById('weapon-btn-guitar');
+  const weaponBtnRevolver = document.getElementById('weapon-btn-revolver');
+
+  const virtualMove = { x: 0, y: 0, active: false };
+  // How far (in on-screen aim-distance units) a full stick pull maps to.
+  // Mirrors the desktop mouse-distance-based melee/ranged decision for Nani.
+  const AIM_MAX_DISTANCE = 220;
+
+  function setupJoystick(stickEl, knobEl, onMove, onEnd) {
+    let touchId = null;
+    let originX = 0, originY = 0, maxRadius = 0;
+
+    function start(e) {
+      e.preventDefault();
+      const t = e.changedTouches ? e.changedTouches[0] : e;
+      touchId = e.changedTouches ? t.identifier : 'mouse';
+      const rect = stickEl.getBoundingClientRect();
+      originX = rect.left + rect.width / 2;
+      originY = rect.top + rect.height / 2;
+      maxRadius = rect.width / 2;
+      handleMove(t.clientX, t.clientY);
+    }
+    function handleMove(clientX, clientY) {
+      let dx = clientX - originX;
+      let dy = clientY - originY;
+      const d = Math.hypot(dx, dy);
+      const clamped = Math.min(d, maxRadius);
+      const nx = d > 0 ? dx / d : 0;
+      const ny = d > 0 ? dy / d : 0;
+      knobEl.style.transform = `translate(${nx * clamped}px, ${ny * clamped}px)`;
+      onMove(nx, ny, clamped / maxRadius);
+    }
+    function move(e) {
+      if (touchId === null) return;
+      e.preventDefault();
+      if (e.changedTouches) {
+        for (const t of e.changedTouches) {
+          if (t.identifier === touchId) handleMove(t.clientX, t.clientY);
+        }
+      } else {
+        handleMove(e.clientX, e.clientY);
+      }
+    }
+    function end(e) {
+      if (touchId === null) return;
+      if (e.changedTouches) {
+        let found = false;
+        for (const t of e.changedTouches) if (t.identifier === touchId) found = true;
+        if (!found) return;
+      }
+      touchId = null;
+      knobEl.style.transform = 'translate(0px, 0px)';
+      onEnd();
+    }
+
+    stickEl.addEventListener('touchstart', start, { passive: false });
+    stickEl.addEventListener('touchmove', move, { passive: false });
+    stickEl.addEventListener('touchend', end, { passive: false });
+    stickEl.addEventListener('touchcancel', end, { passive: false });
+  }
+
+  setupJoystick(moveStick, moveKnob, (nx, ny, pull) => {
+    virtualMove.active = pull > 0.12;
+    virtualMove.x = virtualMove.active ? nx : 0;
+    virtualMove.y = virtualMove.active ? ny : 0;
+  }, () => {
+    virtualMove.active = false;
+    virtualMove.x = 0; virtualMove.y = 0;
+  });
+
+  setupJoystick(aimStick, aimKnob, (nx, ny, pull) => {
+    if (!player) return;
+    mouse.x = player.x + nx * pull * AIM_MAX_DISTANCE;
+    mouse.y = player.y + ny * pull * AIM_MAX_DISTANCE;
+    if (!mouse.down) mouse.justPressed = true;
+    mouse.down = true;
+  }, () => {
+    mouse.down = false;
+  });
+
+  function bindTapButton(el, onStart, onEnd) {
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); onStart(); }, { passive: false });
+    if (onEnd) el.addEventListener('touchend', (e) => { e.preventDefault(); onEnd(); }, { passive: false });
+    el.addEventListener('mousedown', (e) => { e.preventDefault(); onStart(); });
+    if (onEnd) el.addEventListener('mouseup', (e) => { e.preventDefault(); onEnd(); });
+  }
+
+  bindTapButton(dashButton, () => { keys['Space'] = true; }, () => { keys['Space'] = false; });
+  bindTapButton(weaponBtnGuitar, () => { if (player) player.activeWeapon = 'guitar'; });
+  bindTapButton(weaponBtnRevolver, () => { if (player) player.activeWeapon = 'revolver'; });
+
+  function updateTouchUi() {
+    if (!player) return;
+    if (player.id === 'luchi') {
+      weaponSwitch.classList.remove('hidden');
+      weaponBtnGuitar.classList.toggle('active-weapon', player.activeWeapon === 'guitar');
+      weaponBtnRevolver.classList.toggle('active-weapon', player.activeWeapon === 'revolver');
+    } else {
+      weaponSwitch.classList.add('hidden');
+    }
+  }
+
+  // ---------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -296,10 +411,14 @@
     update(dt) {
       // Movement
       let mx = 0, my = 0;
-      if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
-      if (keys['KeyS'] || keys['ArrowDown']) my += 1;
-      if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
-      if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+      if (virtualMove.active) {
+        mx = virtualMove.x; my = virtualMove.y;
+      } else {
+        if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+      }
       const mlen = Math.hypot(mx, my) || 1;
       mx /= mlen; my /= mlen;
 
@@ -564,6 +683,8 @@
     } else {
       chargeMeter.classList.add('hidden');
     }
+    if (isTouchDevice) touchControls.classList.remove('hidden');
+    updateTouchUi();
     lastTime = null;
   }
 
@@ -574,12 +695,14 @@
     overlaySubtitle.textContent = won
       ? `Du hast alle Wellen überlebt! Punkte: ${score}`
       : `Punkte: ${score} — Welle ${wave}`;
+    touchControls.classList.add('hidden');
   }
 
   overlayBtn.addEventListener('click', () => {
     overlayMessage.classList.add('hidden');
     hud.classList.add('hidden');
     chargeMeter.classList.add('hidden');
+    touchControls.classList.add('hidden');
     characterSelect.classList.remove('hidden');
     state = 'select';
   });
@@ -742,6 +865,8 @@
     } else {
       chargeMeter.classList.add('hidden');
     }
+
+    updateTouchUi();
   }
 
   function loop(ts) {

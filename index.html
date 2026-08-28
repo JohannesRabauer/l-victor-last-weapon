@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>🎸 Victor: Die letzte Waffe</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -30,6 +30,22 @@
     <div id="charge-meter" class="hidden">
       <div class="charge-track"><div id="charge-fill" class="charge-fill"></div></div>
       <div id="charge-label">Schallwelle</div>
+    </div>
+
+    <!-- Touch controls (shown on touch devices while playing) -->
+    <div id="touch-controls" class="hidden">
+      <div id="joystick-move" class="joystick">
+        <div class="joystick-knob"></div>
+      </div>
+      <div id="weapon-switch" class="hidden">
+        <button type="button" id="weapon-btn-guitar" class="weapon-btn">🎸</button>
+        <button type="button" id="weapon-btn-revolver" class="weapon-btn">🔫</button>
+      </div>
+      <button type="button" id="dash-button" class="touch-btn">💨<span>Ausweichen</span></button>
+      <div id="joystick-aim" class="joystick aim-joystick">
+        <div class="joystick-knob"></div>
+        <span class="joystick-hint">Ziehen &amp; Halten<br>zum Angreifen</span>
+      </div>
     </div>
 
     <!-- Character select -->
@@ -73,8 +89,10 @@
         </div>
       </div>
       <div class="controls-hint">
-        Steuerung: WASD Bewegen · Maus Zielen · Linksklick Angriff/Halten zum Aufladen (Victor) ·
-        Leertaste Ausweichen · 1/2 Waffe wechseln (Luchi)
+        🖥️ <strong>Tastatur/Maus:</strong> WASD Bewegen · Maus Zielen · Linksklick Angriff/Halten zum Aufladen (Victor) ·
+        Leertaste Ausweichen · 1/2 Waffe wechseln (Luchi)<br>
+        📱 <strong>Touch:</strong> Linker Stick bewegt dich · Rechter Stick zielt (kurz ziehen = Nahkampf,
+        weit ziehen = Fernkampf, halten zum Aufladen bei Victor) · 💨-Knopf zum Ausweichen · 🎸/🔫-Knöpfe zum Wechseln (Luchi)
       </div>
     </div>
 

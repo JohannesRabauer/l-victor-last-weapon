@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎸 Victor: Die letzte Waffe</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" width="960" height="600"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="bar-label">❤️ Leben</div>
+        <div class="bar hp-bar"><div id="hp-fill" class="bar-fill hp-fill"></div></div>
+        <div class="bar-label">⚡ Energie</div>
+        <div class="bar energy-bar"><div id="energy-fill" class="bar-fill energy-fill"></div></div>
+        <div id="lifesteal-status" class="status-pill hidden">🩸 Lebensraub aktiv</div>
+      </div>
+      <div class="hud-right">
+        <div id="wave-info">Welle 1</div>
+        <div id="score-info">Punkte: 0</div>
+        <div id="weapon-info"></div>
+      </div>
+    </div>
+
+    <!-- Charge meter -->
+    <div id="charge-meter" class="hidden">
+      <div class="charge-track"><div id="charge-fill" class="charge-fill"></div></div>
+      <div id="charge-label">Schallwelle</div>
+    </div>
+
+    <!-- Character select -->
+    <div id="character-select">
+      <h1>🎸 VICTOR: DIE LETZTE WAFFE</h1>
+      <h2>WÄHLE DEINEN HELDEN</h2>
+      <div class="character-cards">
+        <div class="character-card" data-character="victor">
+          <div class="card-icon">🎸</div>
+          <div class="card-name">VICTOR</div>
+          <div class="card-tag">Der Meister der Schallwellen.</div>
+          <ul>
+            <li>🎸 Epische Gitarre (Startwaffe, nie tauschbar)</li>
+            <li>Schallwellen stoßen Gegner zurück</li>
+            <li>Trifft mehrere Gegner gleichzeitig</li>
+            <li>Aufladbar: klein → groß → MEGA</li>
+          </ul>
+          <button class="select-btn">Auswählen</button>
+        </div>
+        <div class="character-card" data-character="nani">
+          <div class="card-icon">🗡️</div>
+          <div class="card-name">NANI</div>
+          <div class="card-tag">Die Klinge, die niemand kommen sieht.</div>
+          <ul>
+            <li>🗡️ Schwert mit Energie-Klingen</li>
+            <li>Nahkampf macht mehr Schaden als Fernkampf</li>
+            <li>Sehr schnell, starkes Ausweichen</li>
+          </ul>
+          <button class="select-btn">Auswählen</button>
+        </div>
+        <div class="character-card" data-character="luchi">
+          <div class="card-icon">🐺</div>
+          <div class="card-name">LUCHI</div>
+          <div class="card-tag">Der Werwolf, der sich weigert zu sterben.</div>
+          <ul>
+            <li>🎸 Gitarre + 🔫 Revolver (wechselbar)</li>
+            <li>Lebensraub bei Treffern</li>
+            <li>Bei starkem Schaden: Lebensraub kurz deaktiviert</li>
+          </ul>
+          <button class="select-btn">Auswählen</button>
+        </div>
+      </div>
+      <div class="controls-hint">
+        Steuerung: WASD Bewegen · Maus Zielen · Linksklick Angriff/Halten zum Aufladen (Victor) ·
+        Leertaste Ausweichen · 1/2 Waffe wechseln (Luchi)
+      </div>
+    </div>
+
+    <!-- Game over / pause overlays -->
+    <div id="overlay-message" class="hidden">
+      <div id="overlay-title"></div>
+      <div id="overlay-subtitle"></div>
+      <button id="overlay-btn">Neustart</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
